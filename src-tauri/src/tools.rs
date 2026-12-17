@@ -74,6 +74,21 @@ pub fn hidden_command(program: &str) -> tokio::process::Command {
     cmd
 }
 
+/// yt-dlp, told not to check certificates when this machine's clock is wrong
+/// (it would refuse every HTTPS site otherwise). One request finds out first.
+pub async fn ytdlp_command(program: &str) -> tokio::process::Command {
+    if !crate::clock_tls::clock_state_known() {
+        if let Ok(c) = http_client() {
+            let _ = c.head("https://www.youtube.com").timeout(std::time::Duration::from_secs(15)).send().await;
+        }
+    }
+    let mut cmd = hidden_command(program);
+    if crate::clock_tls::clock_skewed() {
+        cmd.arg("--no-check-certificates");
+    }
+    cmd
+}
+
 /// True when the binary exists and answers `--version` (catches corrupt installs).
 pub fn runs(path: &str, version_arg: &str) -> bool {
     hidden_std_command(path)
@@ -88,8 +103,13 @@ pub fn emit_progress(app: &AppHandle, channel: &str, step: &str, percent: u32, m
         .ok();
 }
 
+/// reqwest with TLS that survives a wrong system clock (see clock_tls).
+pub fn client_builder() -> Result<reqwest::ClientBuilder, String> {
+    Ok(reqwest::Client::builder().use_preconfigured_tls(crate::clock_tls::client_config()?))
+}
+
 pub fn http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+    client_builder()?
         .user_agent("dj-playlist-toolkit")
         .connect_timeout(std::time::Duration::from_secs(20))
         .build()

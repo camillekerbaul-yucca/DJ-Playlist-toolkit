@@ -116,8 +116,8 @@ export default function App() {
       setRows(current);
 
       // 2. SoundCloud / YouTube fallback for what Soulseek did not have.
-      // Text lists have no track page: the backend searches SoundCloud, then YouTube.
-      const searched = playlist.source === "text";
+      // Text lists and Beatport have no free track page: the backend searches SoundCloud, then YouTube.
+      const searched = playlist.source === "text" || playlist.source === "beatport";
       const webUrl = (t: Track) => t.url || (t.yt_id ? `https://www.youtube.com/watch?v=${t.yt_id}` : null);
       const wanted = current.filter((r) => r.phase === "notfound" && (searched || webUrl(r.track)));
       const webSource = searched || playlist.source === "soundcloud" || playlist.source === "youtube";

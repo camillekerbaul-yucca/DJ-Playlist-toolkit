@@ -1,4 +1,4 @@
-//! Turns a pasted link (Spotify, SoundCloud, YouTube) into a list of tracks.
+//! Turns a pasted link (Spotify, SoundCloud, YouTube, Beatport) into a list of tracks.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,7 +21,7 @@ pub struct Track {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Playlist {
     pub name: String,
-    /// "spotify" | "soundcloud" | "youtube"
+    /// "spotify" | "soundcloud" | "youtube" | "beatport"
     pub source: String,
     pub tracks: Vec<Track>,
     /// True when the source only returned part of the list (Spotify links: 100 max).
@@ -32,7 +32,7 @@ const BROWSER_UA: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+    crate::tools::client_builder()?
         .user_agent(BROWSER_UA)
         .build()
         .map_err(|e| crate::tools::net_err(&e))
@@ -46,6 +46,8 @@ pub fn detect(url: &str) -> Option<&'static str> {
         Some("soundcloud")
     } else if u.contains("youtube.com") || u.contains("youtu.be") {
         Some("youtube")
+    } else if u.contains("beatport.com") {
+        Some("beatport")
     } else {
         None
     }
@@ -57,7 +59,8 @@ pub async fn resolve(app: &tauri::AppHandle, url: &str) -> Result<Playlist, Stri
         Some("spotify") => spotify(url).await,
         Some("soundcloud") => soundcloud(url).await,
         Some("youtube") => youtube(app, url).await,
-        _ => Err("Lien non reconnu : colle un lien Spotify, SoundCloud ou YouTube.".into()),
+        Some("beatport") => crate::beatport::playlist(app, url).await,
+        _ => Err("Lien non reconnu : colle un lien Spotify, SoundCloud, YouTube ou Beatport.".into()),
     }
 }
 
@@ -306,7 +309,8 @@ fn urlencode(s: &str) -> String {
 
 async fn youtube(app: &tauri::AppHandle, url: &str) -> Result<Playlist, String> {
     let ytdlp = tools::find(app, Tool::YtDlp).ok_or("yt-dlp n'est pas installé. Relance l'application.")?;
-    let out = tools::hidden_command(&ytdlp)
+    let out = tools::ytdlp_command(&ytdlp)
+        .await
         .args(["--flat-playlist", "-J", "--no-warnings", url])
         .stdin(std::process::Stdio::null())
         .output()

@@ -109,14 +109,14 @@ export function TracksScreen({ playlist, selected, setSelected, options, setOpti
             </span>
           </label>
 
-          {(playlist.source === "soundcloud" || playlist.source === "youtube" || playlist.source === "text") && (
+          {(playlist.source === "soundcloud" || playlist.source === "youtube" || playlist.source === "text" || playlist.source === "beatport") && (
             <label className="check">
               <input type="checkbox" checked={options.scFallback} onChange={() => set({ scFallback: !options.scFallback })} />
               <span className="stack" style={{ gap: 3 }}>
-                <span style={{ fontWeight: 500 }}>Secours {playlist.source === "youtube" ? "YouTube" : playlist.source === "text" ? "SoundCloud puis YouTube" : "SoundCloud"}</span>
+                <span style={{ fontWeight: 500 }}>Secours {playlist.source === "youtube" ? "YouTube" : (playlist.source === "text" || playlist.source === "beatport") ? "SoundCloud puis YouTube" : "SoundCloud"}</span>
                 <span className="small">{playlist.source === "youtube"
                   ? "Si un morceau est introuvable sur Soulseek, le prendre sur YouTube en MP3 320 (qualité réelle ~160 kbps, fichier marqué « (YT) »)."
-                  : playlist.source === "text"
+                  : (playlist.source === "text" || playlist.source === "beatport")
                   ? "Si un morceau est introuvable sur Soulseek, le chercher sur SoundCloud, puis sur YouTube. Fichier original FLAC/WAV si l'artiste le propose, sinon 160 kbps marqué « (SC) » ou « (YT) »."
                   : "Si un morceau est introuvable sur Soulseek, le prendre sur SoundCloud : fichier original FLAC/WAV si l'artiste le propose, sinon 160 kbps marqué « (SC) »."}</span>
               </span>

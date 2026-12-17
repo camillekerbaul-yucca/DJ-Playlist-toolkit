@@ -51,7 +51,7 @@ export function RunScreen({ name, source, dir, rows, stage, stageDetail, logs, e
   onOpen: () => void;
   onReset: () => void;
 }) {
-  const web = source === "youtube" ? "YouTube" : source === "text" ? "SoundCloud / YouTube" : "SoundCloud";
+  const web = source === "youtube" ? "YouTube" : (source === "text" || source === "beatport") ? "SoundCloud / YouTube" : "SoundCloud";
   const running = stage === "sldl" || stage === "fallback" || stage === "aiff";
   const settled = (r: RunRow) => ["found", "sc", "missing", "cancelled"].includes(r.phase) || (r.phase === "notfound" && stage !== "sldl");
   // While sldl runs, downloads are only known from its "Succeeded" lines.

@@ -926,13 +926,14 @@ dependencies = [
 
 [[package]]
 name = "dj-playlist-toolkit"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "csv",
  "dirs 5.0.1",
  "futures-util",
  "regex",
  "reqwest 0.12.28",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",
@@ -942,6 +943,7 @@ dependencies = [
  "tauri-plugin-shell",
  "tauri-plugin-store",
  "tokio",
+ "webpki-roots",
  "zip",
 ]
 

@@ -1,3 +1,5 @@
+mod beatport;
+mod clock_tls;
 mod sources;
 mod tools;
 
@@ -444,7 +446,7 @@ async fn run_ytdlp(job: &Job, mut cmd: tokio::process::Command) -> Result<std::p
 
 async fn search(job: &Job, ytdlp: &str, site: Site, artist: &str, title: &str) -> Result<Vec<Candidate>, String> {
     let prefix = if site == Site::SoundCloud { "scsearch10" } else { "ytsearch10" };
-    let mut cmd = tools::hidden_command(ytdlp);
+    let mut cmd = tools::ytdlp_command(ytdlp).await;
     cmd.args(["--flat-playlist", "-J", "--no-warnings"]).arg(format!("{prefix}:{artist} {title}"));
     let out = run_ytdlp(job, cmd).await?;
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_default();
@@ -503,7 +505,7 @@ async fn fetch_once(
 ) -> Result<String, String> {
     let suffix = if site == Site::YouTube { "(YT)" } else { "(SC)" };
     let base = Path::new(dir).join(sanitize_filename(&format!("{name} {suffix}")));
-    let mut cmd = tools::hidden_command(ytdlp);
+    let mut cmd = tools::ytdlp_command(ytdlp).await;
     cmd.args(["--no-playlist", "--no-progress", "--no-warnings"]);
     if site == Site::YouTube {
         // YouTube audio tops out around 160 kbps; MP3 320 so every CDJ reads it.

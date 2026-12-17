@@ -10,6 +10,7 @@ export const SOURCES: Record<Source, { label: string; short: string; color: stri
   spotify: { label: "Spotify", short: "SPOT", color: "#5bd98b" },
   soundcloud: { label: "SoundCloud", short: "SC", color: "#ffa668" },
   youtube: { label: "YouTube", short: "YT", color: "#ff8a8a" },
+  beatport: { label: "Beatport", short: "BP", color: "#a8f06a" },
   csv: { label: "CSV", short: "CSV", color: "#b4b4bc" },
   text: { label: "Liste texte", short: "TXT", color: "#b4b4bc" },
 };
@@ -19,6 +20,7 @@ function detect(url: string): Source | null {
   if (u.includes("spotify.com") || u.startsWith("spotify:")) return "spotify";
   if (u.includes("soundcloud.com")) return "soundcloud";
   if (u.includes("youtube.com") || u.includes("youtu.be")) return "youtube";
+  if (u.includes("beatport.com")) return "beatport";
   return null;
 }
 
@@ -91,7 +93,7 @@ export function SourceScreen({ onLoaded }: { onLoaded: (p: Playlist) => void }) 
     <section className="hero stack gap-28">
       <div className="stack gap-10">
         <h1 className="h1">Colle une playlist.<br />Récupère-la en lossless.</h1>
-        <p className="lead">Spotify, YouTube ou SoundCloud : chaque morceau est cherché sur Soulseek en FLAC ou WAV, puis converti en AIFF pour tes CDJ si tu veux.</p>
+        <p className="lead">Spotify, YouTube, SoundCloud ou Beatport : chaque morceau est cherché sur Soulseek en FLAC ou WAV, puis converti en AIFF pour tes CDJ si tu veux.</p>
       </div>
 
       <form className="stack gap-10" onSubmit={(e) => { e.preventDefault(); analyse(); }}>
@@ -104,7 +106,7 @@ export function SourceScreen({ onLoaded }: { onLoaded: (p: Playlist) => void }) 
           </button>
         </div>
         <div className="row gap-8" style={{ minHeight: 28 }}>
-          {(["spotify", "youtube", "soundcloud"] as const).map((k) => (
+          {(["spotify", "youtube", "soundcloud", "beatport"] as const).map((k) => (
             <span key={k} className={`chip${detected === k ? " on" : ""}`} style={detected === k ? { borderColor: SOURCES[k].color } : undefined}>
               <span className="dot" style={{ width: 6, height: 6, background: detected === k ? SOURCES[k].color : "#4a4a52" }} />
               {SOURCES[k].label}{k === "spotify" ? " · 100 max" : ""}
@@ -112,6 +114,9 @@ export function SourceScreen({ onLoaded }: { onLoaded: (p: Playlist) => void }) 
           ))}
           <span className="small" style={{ marginLeft: "auto" }}>SoundCloud : playlist, morceau, ou profil/likes</span>
         </div>
+        {loading && detected === "beatport" && (
+          <p className="notice warn">Une fenêtre Beatport s'est ouverte. Coche « Verify you are human » ou connecte-toi si c'est demandé : la playlist est lue toute seule, puis la fenêtre se ferme.</p>
+        )}
       </form>
 
       {error && <p className="notice error">{error}</p>}
