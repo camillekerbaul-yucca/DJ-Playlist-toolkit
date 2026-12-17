@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  # Rebuild a release by hand (e.g. when no macOS runner was free).
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to (re)build, e.g. v0.2.7'
+        required: true
 
 jobs:
   build:
@@ -16,13 +22,16 @@ jobs:
         include:
           - os: windows-latest
             args: ''
-          - os: macos-latest
+          # Intel runner: the arm64 ones are often out of capacity. It still builds the universal app.
+          - os: macos-15-intel
             args: '--target universal-apple-darwin'
 
     runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -33,7 +42,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Cache Rust
         uses: swatinem/rust-cache@v2
@@ -48,8 +57,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: DJ Playlist toolkit ${{ github.ref_name }}
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: DJ Playlist toolkit ${{ inputs.tag || github.ref_name }}
           releaseBody: |
             ## Installation
 
