@@ -115,7 +115,7 @@ export function SourceScreen({ onLoaded }: { onLoaded: (p: Playlist) => void }) 
           <span className="small" style={{ marginLeft: "auto" }}>SoundCloud : playlist, morceau, ou profil/likes</span>
         </div>
         {loading && detected === "beatport" && (
-          <p className="notice warn">Une fenêtre Beatport s'est ouverte. Coche « Verify you are human » ou connecte-toi si c'est demandé : la playlist est lue toute seule, puis la fenêtre se ferme.</p>
+          <p className="notice warn">Lecture de Beatport… Si une fenêtre Beatport s'ouvre, coche « Verify you are human » (et connecte-toi pour une playlist de ta bibliothèque) : la liste est lue toute seule, puis la fenêtre se ferme.</p>
         )}
       </form>
 
