@@ -152,12 +152,18 @@ const SLDL_PORT: u16 = 49998;
 /// hands out. The default can be held for a while by an sldl that has not let
 /// go of it yet, another Soulseek client, or a range Windows reserves (WSL,
 /// Hyper-V), and sldl then stops before logging in.
+///
+/// The ports are only bound, never listened on: listening would make Windows
+/// ask to let the app itself through the firewall.
 fn free_listen_port() -> u16 {
-    let bind = |port: u16| std::net::TcpListener::bind(("0.0.0.0", port)).ok();
-    if bind(SLDL_PORT).is_some() {
-        return SLDL_PORT;
-    }
-    bind(0).and_then(|l| l.local_addr().ok()).map(|a| a.port()).unwrap_or(SLDL_PORT)
+    use socket2::{Domain, Socket, Type};
+    let bind = |port: u16| -> Option<u16> {
+        let socket = Socket::new(Domain::IPV4, Type::STREAM, None).ok()?;
+        let addr = std::net::SocketAddr::from(([0, 0, 0, 0], port));
+        socket.bind(&addr.into()).ok()?;
+        socket.local_addr().ok()?.as_socket().map(|a| a.port())
+    };
+    bind(SLDL_PORT).or_else(|| bind(0)).unwrap_or(SLDL_PORT)
 }
 
 /// Runs sldl to completion and returns its exit code. Output goes to "sldl-log" events.
@@ -1017,13 +1023,16 @@ mod tests {
 
     #[test]
     fn listen_port_falls_back_when_taken() {
-        // Hold the default port, as a lingering sldl would.
-        let held = std::net::TcpListener::bind(("0.0.0.0", SLDL_PORT));
+        // Hold the default port, as a lingering sldl would (bound without
+        // listening, so the test itself triggers no firewall prompt).
+        let held = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None)
+            .and_then(|s| s.bind(&std::net::SocketAddr::from(([0, 0, 0, 0], SLDL_PORT)).into()).map(|_| s));
         let port = free_listen_port();
         assert_ne!(port, 0);
         if held.is_ok() {
             assert_ne!(port, SLDL_PORT);
-            assert!(std::net::TcpListener::bind(("0.0.0.0", port)).is_ok());
+            assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_ok());
+            drop(held);
         }
     }
 

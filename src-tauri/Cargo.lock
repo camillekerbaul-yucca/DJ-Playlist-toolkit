@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "dj-playlist-toolkit"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "csv",
  "dirs 5.0.1",
@@ -936,6 +936,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "socket2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

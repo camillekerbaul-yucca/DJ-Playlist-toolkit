@@ -1,6 +1,6 @@
 [package]
 name = "dj-playlist-toolkit"
-version = "0.2.10"
+version = "0.2.11"
 description = "DJ Playlist toolkit"
 authors = ["Yucca Lab"]
 edition = "2021"
@@ -27,6 +27,7 @@ webpki-roots = "1"
 zip = "2"
 futures-util = "0.3"
 tokio = { version = "1", features = ["process", "io-util", "time"] }
+socket2 = "0.6"
 regex = "1"
 csv = "1"
 
