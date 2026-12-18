@@ -202,7 +202,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><Logo /> DJ Playlist toolkit</div>
+        <button className="brand" onClick={reset} disabled={running || screen === "source"}
+          title={running ? "Téléchargement en cours" : screen === "source" ? undefined : "Retour à l'accueil"}
+          aria-label="DJ Playlist toolkit, retour à l'accueil">
+          <Logo /> DJ Playlist toolkit
+        </button>
         <div className="topbar-actions">
           <button className="pill" onClick={() => setShowSettings(true)} disabled={running}>
             <span className="dot" style={{ background: config.username ? "#5bd98b" : "#ffa668" }} />
