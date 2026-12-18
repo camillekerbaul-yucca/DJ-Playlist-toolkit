@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "dj-playlist-toolkit"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "csv",
  "dirs 5.0.1",

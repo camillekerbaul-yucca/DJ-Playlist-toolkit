@@ -12,6 +12,26 @@ import { Gear, Logo } from "./components/Icons";
 
 type Screen = "source" | "tracks" | "run";
 
+/** Why sldl stopped before downloading anything, from its log. */
+function sldlStopReason(log: string): string {
+  if (/arrêté par le système/.test(log)) {
+    return "Le système a arrêté sldl avant qu'il démarre. Le journal détaillé ci-dessous donne le signal reçu et l'emplacement de sldl.";
+  }
+  if (!log.trim()) {
+    return "sldl s'est arrêté sans rien afficher. Relance l'application ; si ça recommence, envoie le journal détaillé.";
+  }
+  if (/Failed to start listening|port may be in use/i.test(log)) {
+    return "sldl n'a pas pu ouvrir son port Soulseek : un autre programme l'occupait. Relance le téléchargement.";
+  }
+  if (/Login failed|INVALIDPASS|Invalid ?pass|INVALIDUSERNAME/i.test(log)) {
+    return "Connexion à Soulseek refusée. Vérifie ton compte Soulseek dans les paramètres, et le journal détaillé ci-dessous.";
+  }
+  if (/Connection refused|timed out|Unable to connect|No such host/i.test(log)) {
+    return "Serveur Soulseek injoignable. Vérifie ta connexion internet, puis relance.";
+  }
+  return "sldl s'est arrêté sans rien télécharger. Regarde le journal détaillé ci-dessous.";
+}
+
 export default function App() {
   const [tools, setTools] = useState<ToolStatus | null>(null);
   const [config, setConfig] = useState<AppConfig>({ username: "", password: "", output_dir: "", sc_token: "" });
@@ -31,6 +51,8 @@ export default function App() {
   const stopped = useRef(false);
   const rowsRef = useRef<RunRow[]>([]);
   rowsRef.current = rows;
+  // Every sldl line of the current run, read when sldl stops early.
+  const sldlLines = useRef<string[]>([]);
 
   useEffect(() => {
     invoke<ToolStatus>("check_tools").then(setTools);
@@ -47,6 +69,7 @@ export default function App() {
     (async () => {
       const subs = [
         await listen<string>("sldl-log", (e) => {
+          sldlLines.current.push(e.payload);
           setLogs((l) => [...l, e.payload]);
           setRows((r) => applyLogLine(r, e.payload));
         }),
@@ -91,7 +114,7 @@ export default function App() {
     stopped.current = false;
     setRunDir(dir);
     setRows(tracks.map((t, i) => ({ key: rowKey(t, i), track: t, phase: "wait" })));
-    setLogs([]); setRunError(null); setStageDetail(""); setStage("sldl"); setScreen("run");
+    setLogs([]); sldlLines.current = []; setRunError(null); setStageDetail(""); setStage("sldl"); setScreen("run");
 
     try {
       // 1. Soulseek
@@ -108,7 +131,7 @@ export default function App() {
         entries = await invoke<IndexEntry[]>("read_sldl_index", { path: joinPath(dir, "_index.csv") });
       } catch {
         // No index means sldl stopped before downloading anything (login refused, etc.).
-        throw new Error("sldl s'est arrêté sans rien télécharger. Vérifie ton compte Soulseek dans les paramètres, et le journal détaillé ci-dessous.");
+        throw new Error(sldlStopReason(sldlLines.current.join("\n")));
       }
       // Let the last log events land so every row has its "Searching:" text.
       await new Promise((res) => setTimeout(res, 200));

@@ -145,11 +145,30 @@ fn no_skip(_: &str) -> bool {
     false
 }
 
+/// sldl's default Soulseek listening port.
+const SLDL_PORT: u16 = 49998;
+
+/// A port sldl can listen on: its default one when free, else one the system
+/// hands out. The default can be held for a while by an sldl that has not let
+/// go of it yet, another Soulseek client, or a range Windows reserves (WSL,
+/// Hyper-V), and sldl then stops before logging in.
+fn free_listen_port() -> u16 {
+    let bind = |port: u16| std::net::TcpListener::bind(("0.0.0.0", port)).ok();
+    if bind(SLDL_PORT).is_some() {
+        return SLDL_PORT;
+    }
+    bind(0).and_then(|l| l.local_addr().ok()).map(|a| a.port()).unwrap_or(SLDL_PORT)
+}
+
 /// Runs sldl to completion and returns its exit code. Output goes to "sldl-log" events.
 #[tauri::command]
-async fn run_sldl(app: AppHandle, job: State<'_, Job>, args: Vec<String>) -> Result<i32, String> {
+async fn run_sldl(app: AppHandle, job: State<'_, Job>, mut args: Vec<String>) -> Result<i32, String> {
     let sldl = tools::find(&app, Tool::Sldl).ok_or("sldl introuvable. Relance l'application pour l'installer.")?;
     job.cancelled.store(false, Ordering::SeqCst);
+    if !args.iter().any(|a| a == "--listen-port") {
+        args.push("--listen-port".into());
+        args.push(free_listen_port().to_string());
+    }
 
     // With stdout piped, sldl skips its in-place progress bars and prints one
     // line per state change instead.
@@ -168,6 +187,21 @@ async fn run_sldl(app: AppHandle, job: State<'_, Job>, args: Vec<String>) -> Res
     out.await.ok();
     err.await.ok();
     *job.pid.lock().map_err(|e| e.to_string())? = None;
+    // Say how sldl ended: a run that stops without a word (killed by the
+    // system, crashed on start) would otherwise leave an empty log.
+    if !status.success() && !job.cancelled.load(Ordering::SeqCst) {
+        #[cfg(unix)]
+        let signal = std::os::unix::process::ExitStatusExt::signal(&status);
+        #[cfg(not(unix))]
+        let signal: Option<i32> = None;
+        let line = match (status.code(), signal) {
+            (_, Some(9)) => format!("sldl a été arrêté par le système (signal 9) : macOS l'a sans doute bloqué ({sldl})."),
+            (_, Some(s)) => format!("sldl a été arrêté par le système (signal {s})."),
+            (Some(c), _) => format!("sldl s'est terminé avec le code {c} ({sldl})."),
+            _ => format!("sldl s'est terminé sans code de sortie ({sldl})."),
+        };
+        app.emit("sldl-log", &line).ok();
+    }
     Ok(status.code().unwrap_or(-1))
 }
 
@@ -979,6 +1013,18 @@ mod tests {
     fn sanitizes_windows_names() {
         assert_eq!(sanitize_filename("AC/DC: Back?"), "AC_DC_ Back_");
         assert_eq!(sanitize_filename("  . "), "playlist");
+    }
+
+    #[test]
+    fn listen_port_falls_back_when_taken() {
+        // Hold the default port, as a lingering sldl would.
+        let held = std::net::TcpListener::bind(("0.0.0.0", SLDL_PORT));
+        let port = free_listen_port();
+        assert_ne!(port, 0);
+        if held.is_ok() {
+            assert_ne!(port, SLDL_PORT);
+            assert!(std::net::TcpListener::bind(("0.0.0.0", port)).is_ok());
+        }
     }
 
     #[test]
