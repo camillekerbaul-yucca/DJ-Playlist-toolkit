@@ -146,7 +146,7 @@ mod tests {
     async fn live_published_update() {
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         let mut context = tauri::test::mock_context(tauri::test::noop_assets());
-        context.package_info_mut().version = "0.2.11".parse().unwrap();
+        context.package_info_mut().version = "0.2.12".parse().unwrap();
         context.config_mut().plugins.0.insert("updater".into(), conf["plugins"]["updater"].clone());
         let app = tauri::test::mock_builder()
             .plugin(tauri_plugin_updater::Builder::new().build())
