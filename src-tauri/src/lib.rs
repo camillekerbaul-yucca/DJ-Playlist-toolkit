@@ -2,6 +2,7 @@ mod beatport;
 mod clock_tls;
 mod sources;
 mod tools;
+mod update;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -848,7 +849,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Job::default())
+        .manage(update::Pending::default())
         .invoke_handler(tauri::generate_handler![
             check_tools,
             install_tool,
@@ -865,6 +868,9 @@ pub fn run() {
             open_folder,
             get_config,
             save_config,
+            update::check_update,
+            update::download_update,
+            update::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -5,6 +5,8 @@ import type { AppConfig, IndexEntry, Playlist, RunRow, ToolStatus, Track } from 
 import { applyIndex, applyLogLine, buildSldlArgs, isSet, joinPath, rowKey, sanitizeName } from "./lib/run";
 import { Setup } from "./components/Setup";
 import { Settings } from "./components/Settings";
+import { UpdateDialog } from "./components/UpdateDialog";
+import { useUpdate } from "./lib/update";
 import { SourceScreen } from "./components/SourceScreen";
 import { TracksScreen, type RunOptions } from "./components/TracksScreen";
 import { RunScreen, type Stage } from "./components/RunScreen";
@@ -61,6 +63,11 @@ export default function App() {
       setOptions((o) => ({ ...o, outputDir: c.output_dir }));
     });
   }, []);
+
+  // A new release installs by itself only on an untouched home page.
+  const toolsReady = !!tools && tools.sldl && tools.ffmpeg && tools.ytdlp;
+  const update = useUpdate(toolsReady, () => screen === "source" && !showSettings
+    && ![...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].some((f) => f.value.trim()));
 
   // sldl output → live row statuses + detailed log
   useEffect(() => {
@@ -208,6 +215,13 @@ export default function App() {
           <Logo /> DJ Playlist toolkit
         </button>
         <div className="topbar-actions">
+          {update.phase === "available" && (
+            <button className="pill" onClick={update.install} disabled={running}
+              title={running ? "Disponible à la fin du téléchargement" : "Installer et redémarrer l'application"}>
+              <span className="dot" style={{ background: "var(--accent)" }} />
+              Mettre à jour ({update.version})
+            </button>
+          )}
           <button className="pill" onClick={() => setShowSettings(true)} disabled={running}>
             <span className="dot" style={{ background: config.username ? "#5bd98b" : "#ffa668" }} />
             {config.username ? `Soulseek · ${config.username}` : "Compte Soulseek à renseigner"}
@@ -236,6 +250,7 @@ export default function App() {
       </main>
 
       {showSettings && <Settings config={config} onSave={saveConfig} onClose={() => setShowSettings(false)} />}
+      <UpdateDialog update={update} />
     </div>
   );
 }

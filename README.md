@@ -20,6 +20,8 @@ Download the latest installer from the [Releases](../../releases/latest) page:
 
 ---
 
+The app looks for a new release each time it starts. On an untouched home page it installs it and restarts by itself; otherwise an update button appears at the top. Versions up to 0.2.11 don't have this: install the next one by hand.
+
 ## Usage
 
 1. Paste a playlist link and hit **Analyser**:
